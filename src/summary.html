@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pandemic Strategy Battle Summary</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      color: #fff;
+      font-family: Inter, "Noto Sans JP", system-ui, sans-serif;
+      background: #000;
+    }
+    body { display: grid; place-items: center; }
+    .stage {
+      position: relative;
+      width: min(100vw, calc(100vh * 9 / 16));
+      height: min(100vh, calc(100vw * 16 / 9));
+      padding: 34px 24px;
+      overflow: hidden;
+      background: linear-gradient(-45deg, #040506, #111827, #150811, #041019);
+      background-size: 400% 400%;
+      animation: gradientMove 8s ease infinite;
+    }
+    @keyframes gradientMove {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 22% 28%, rgba(255,34,85,.22), transparent 24%),
+        radial-gradient(circle at 78% 36%, rgba(0,170,255,.22), transparent 25%),
+        linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px);
+      background-size: auto, auto, 100% 22px;
+      opacity: .88;
+    }
+    .content {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(34px, 9vw, 54px);
+      line-height: .96;
+      font-weight: 950;
+      text-shadow: 0 0 18px rgba(0,170,255,.9);
+    }
+    .visual {
+      opacity: 0;
+      transform: translateY(18px);
+      animation: fadeSlide .5s ease 1s forwards;
+      display: grid;
+      align-content: center;
+      gap: 18px;
+    }
+    @keyframes fadeSlide {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 0 10px rgba(0,170,255,.45));
+    }
+    .pulse { animation: pulse 1.4s ease-in-out infinite; transform-origin: center; }
+    .pulse:nth-child(2) { animation-delay: .2s; }
+    .pulse:nth-child(3) { animation-delay: .4s; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: .72; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+    .desc {
+      font-size: clamp(18px, 4.6vw, 28px);
+      line-height: 1.35;
+      font-weight: 900;
+      color: #e7f8ff;
+    }
+    .prompt {
+      padding: 16px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(0,0,0,.62);
+      box-shadow: 0 0 22px rgba(0,170,255,.18);
+      opacity: 0;
+      animation: fadeSlide .45s ease 2s forwards;
+    }
+    .prompt h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+    }
+    .line {
+      width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      font-size: clamp(15px, 3.8vw, 22px);
+      font-weight: 850;
+      line-height: 1.9;
+      border-right: 2px solid #00aaff;
+    }
+    .line:nth-child(2) { animation: typing 1s steps(32, end) 3s forwards; }
+    .line:nth-child(3) { animation: typing 1s steps(32, end) 4s forwards; }
+    .line:nth-child(4) { animation: typing 1s steps(32, end) 5s forwards; }
+    @keyframes typing {
+      to { width: 100%; }
+    }
+    .source {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #7f93a0;
+      opacity: 0;
+      animation: fadeSlide .4s ease 5s forwards;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="content">
+      <h1>感染対策<br>3戦略バトル</h1>
+      <section class="visual">
+        <svg viewBox="0 0 360 310" role="img" aria-label="3つの国の感染推移比較">
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1">
+              <stop stop-color="#ff2255"/>
+              <stop offset="1" stop-color="#ffcc00"/>
+            </linearGradient>
+            <linearGradient id="g2" x1="0" x2="1">
+              <stop stop-color="#00aaff"/>
+              <stop offset="1" stop-color="#29ff8a"/>
+            </linearGradient>
+          </defs>
+          <rect x="18" y="24" width="96" height="166" rx="6" fill="rgba(255,34,85,.12)" stroke="#ff2255"/>
+          <rect x="132" y="24" width="96" height="166" rx="6" fill="rgba(255,204,0,.12)" stroke="#ffcc00"/>
+          <rect x="246" y="24" width="96" height="166" rx="6" fill="rgba(0,170,255,.12)" stroke="#00aaff"/>
+          <circle class="pulse" cx="64" cy="94" r="28" fill="#ff2255"/>
+          <circle class="pulse" cx="180" cy="70" r="38" fill="#ffcc00"/>
+          <circle class="pulse" cx="294" cy="112" r="24" fill="#00aaff"/>
+          <path d="M20 258 C86 212, 113 198, 152 248 S244 286, 342 206" fill="none" stroke="url(#g1)" stroke-width="6" stroke-linecap="round"/>
+          <path d="M20 276 C98 266, 146 230, 184 190 S270 172, 342 162" fill="none" stroke="url(#g2)" stroke-width="6" stroke-linecap="round"/>
+          <line x1="20" y1="220" x2="342" y2="220" stroke="#ffcc00" stroke-dasharray="6 7"/>
+        </svg>
+        <div class="desc">同じ感染症を、鎖国・集団免疫・ワクチンの3つの国で同時に走らせる。</div>
+      </section>
+      <section class="prompt">
+        <h2>プロンプト(要約)</h2>
+        <div class="line">人口1000万人スケールの感染マップを3列表示</div>
+        <div class="line">SIRモデルで戦略ごとの介入差を再現</div>
+        <div class="line">感染・死者・経済ダメージで勝者判定</div>
+        <div class="source">Data: synthetic SIR model parameters from project prompt</div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

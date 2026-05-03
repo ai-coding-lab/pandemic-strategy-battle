@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pandemic Strategy Battle</title>
+  <style>
+    :root {
+      --red: #ff2255;
+      --yellow: #ffcc00;
+      --blue: #00aaff;
+      --green: #29ff8a;
+      --ink: #050505;
+      --panel: rgba(10, 14, 18, .82);
+      --line: rgba(255, 255, 255, .14);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: Inter, "Noto Sans JP", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+    }
+
+    #app {
+      position: relative;
+      width: min(100vw, calc(100vh * 9 / 16));
+      height: min(100vh, calc(100vw * 16 / 9));
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 28% 16%, rgba(255, 34, 85, .2), transparent 25%),
+        radial-gradient(circle at 72% 18%, rgba(0, 170, 255, .18), transparent 27%),
+        linear-gradient(180deg, #020202 0%, #06080b 52%, #010101 100%);
+      isolation: isolate;
+    }
+
+    #app::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 22px 22px;
+      mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 92%, transparent 100%);
+      animation: gridDrift 14s linear infinite;
+      z-index: -2;
+    }
+
+    #app::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 70px rgba(0,0,0,.86), inset 0 0 16px rgba(255,255,255,.08);
+      z-index: 20;
+    }
+
+    @keyframes gridDrift {
+      from { background-position: 0 0, 0 0; }
+      to { background-position: 0 88px, 88px 0; }
+    }
+
+    .topbar {
+      height: 6.5%;
+      padding: 7px 16px 5px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(0,0,0,.92), rgba(0,0,0,.45));
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 5.4vw, 30px);
+      line-height: 1;
+      letter-spacing: 0;
+      white-space: nowrap;
+      text-shadow: 0 0 12px rgba(0,170,255,.9);
+    }
+
+    .daybox {
+      min-width: 82px;
+      text-align: right;
+    }
+
+    .daybox .label {
+      font-size: 11px;
+      color: #9fb7c7;
+      font-weight: 800;
+    }
+
+    .daybox .day {
+      font-size: clamp(20px, 5vw, 28px);
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      text-shadow: 0 0 11px rgba(255,255,255,.72);
+    }
+
+    .highlight {
+      height: 7%;
+      margin: 0 10px;
+      position: relative;
+      z-index: 12;
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid rgba(255, 255, 255, .18);
+      background: rgba(0, 0, 0, .76);
+      box-shadow: 0 0 20px rgba(255, 34, 85, .22);
+      backdrop-filter: blur(4px);
+      animation: resultPulse 3s ease-in-out infinite;
+    }
+
+    .highlight b {
+      display: block;
+      width: 76px;
+      text-align: center;
+      color: var(--yellow);
+      font-size: clamp(20px, 5.8vw, 32px);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 12px rgba(255,204,0,.9);
+    }
+
+    .highlight span {
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1.25;
+      min-width: 0;
+    }
+
+    @keyframes resultPulse {
+      0%, 100% { transform: translateY(0); opacity: .96; }
+      50% { transform: translateY(3px); opacity: .78; }
+    }
+
+    .strips {
+      height: 14%;
+      padding: 7px 10px 8px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .strip {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto auto auto auto;
+      gap: 2px 4px;
+      min-width: 0;
+      padding: 8px 7px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--c);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--c) 22%, transparent);
+    }
+
+    .strip-name {
+      grid-column: 1 / -1;
+      font-size: clamp(13px, 3.3vw, 17px);
+      font-weight: 950;
+      white-space: nowrap;
+      color: var(--c);
+      text-shadow: 0 0 8px var(--c);
+    }
+
+    .strip-stat {
+      font-size: 11px;
+      color: #b9c5ce;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .strip-stat strong {
+      color: #fff;
+      font-weight: 950;
+    }
+
+    .strip-rank {
+      grid-column: 2;
+      grid-row: 2 / 5;
+      align-self: center;
+      min-width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      color: var(--c);
+      font-weight: 950;
+      font-size: 15px;
+      background: rgba(255,255,255,.05);
+    }
+
+    .sim-area {
+      position: relative;
+      height: 43%;
+      margin: 0 10px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.38);
+      box-shadow: inset 0 0 30px rgba(0,0,0,.78);
+    }
+
+    #simCanvas, #chartCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .column-labels {
+      position: absolute;
+      inset: 8px 8px auto 8px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .column-label {
+      min-width: 0;
+      padding: 5px 6px;
+      border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+      background: rgba(0,0,0,.58);
+      color: var(--c);
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+
+    .particle-legend {
+      position: absolute;
+      left: 10px;
+      top: 42px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 5px 7px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.56);
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #dce8ef;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--dot);
+      box-shadow: 0 0 7px var(--dot);
+    }
+
+    .warning-band {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 8px;
+      display: flex;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .warn {
+      flex: 1;
+      min-height: 20px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 950;
+      color: #111;
+      background: var(--yellow);
+      box-shadow: 0 0 12px rgba(255,204,0,.65);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: .18s ease;
+    }
+
+    .warn.on {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 18%;
+      margin: 0 10px;
+      border: 1px solid var(--line);
+      background: rgba(0, 0, 0, .64);
+    }
+
+    .chart-title {
+      position: absolute;
+      left: 12px;
+      top: 6px;
+      font-size: 14px;
+      font-weight: 950;
+      color: #e6f8ff;
+      text-shadow: 0 0 8px rgba(0,170,255,.8);
+    }
+
+    .footer {
+      height: 7%;
+      padding: 0 14px 22px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #8ea1ac;
+      font-weight: 800;
+    }
+
+    .event {
+      color: var(--yellow);
+      text-shadow: 0 0 8px rgba(255,204,0,.8);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .winner {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .rule-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 32;
+      display: grid;
+      place-items: center;
+      background: rgba(0,0,0,.88);
+      backdrop-filter: blur(2px);
+      opacity: 1;
+      pointer-events: none;
+      animation: ruleShow 4s ease forwards;
+    }
+
+    @keyframes ruleShow {
+      0%, 78% { opacity: 1; visibility: visible; }
+      100% { opacity: 0; visibility: hidden; }
+    }
+
+    .rule-card {
+      width: 86%;
+      text-align: center;
+    }
+
+    .rule-q {
+      display: block;
+      font-size: 18px;
+      color: #d1edf8;
+      font-weight: 950;
+    }
+
+    .rule-main {
+      display: block;
+      margin: 6px 0;
+      font-size: clamp(54px, 16vw, 92px);
+      line-height: .9;
+      font-weight: 950;
+      color: #fff;
+      text-shadow: 0 0 18px rgba(255,34,85,.95), 0 0 28px rgba(0,170,255,.7);
+      white-space: nowrap;
+    }
+
+    .rule-sub {
+      display: block;
+      font-size: clamp(17px, 4.1vw, 25px);
+      font-weight: 950;
+      white-space: nowrap;
+    }
+
+    .rule-event {
+      display: block;
+      margin-top: 9px;
+      font-size: clamp(14px, 3.6vw, 21px);
+      color: var(--yellow);
+      font-weight: 950;
+      white-space: nowrap;
+      text-shadow: 0 0 10px rgba(255,204,0,.9);
+    }
+
+    .variant-alert {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 7;
+      transform: translate(-50%, -50%) scale(.94);
+      padding: 10px 14px;
+      border: 1px solid rgba(255, 204, 0, .8);
+      background: rgba(0,0,0,.78);
+      color: var(--yellow);
+      font-size: clamp(18px, 5vw, 30px);
+      line-height: 1;
+      font-weight: 950;
+      text-align: center;
+      text-shadow: 0 0 12px rgba(255,204,0,.95);
+      box-shadow: 0 0 24px rgba(255,204,0,.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .variant-alert.on {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      animation: alertPulse .8s ease-in-out infinite;
+    }
+
+    @keyframes alertPulse {
+      0%, 100% { box-shadow: 0 0 18px rgba(255,204,0,.28); }
+      50% { box-shadow: 0 0 34px rgba(255,204,0,.7); }
+    }
+
+    .winner {
+      display: grid;
+      place-items: center;
+      background: rgba(0,0,0,.7);
+      backdrop-filter: blur(3px);
+      opacity: 0;
+      visibility: hidden;
+      transition: .35s ease;
+    }
+
+    .winner.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .winner-card {
+      width: 88%;
+      padding: 22px 18px;
+      border: 1px solid color-mix(in srgb, var(--winner-color) 70%, transparent);
+      background: rgba(0,0,0,.86);
+      text-align: center;
+      box-shadow: 0 0 28px color-mix(in srgb, var(--winner-color) 45%, transparent);
+    }
+
+    .winner-kicker {
+      font-size: 16px;
+      color: #cce6ef;
+      font-weight: 950;
+    }
+
+    .winner-name {
+      margin-top: 8px;
+      font-size: clamp(34px, 9vw, 54px);
+      line-height: 1;
+      color: var(--winner-color);
+      font-weight: 950;
+      text-shadow: 0 0 16px var(--winner-color);
+    }
+
+    .winner-score {
+      margin-top: 12px;
+      font-size: 18px;
+      color: #fff;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .winner-cta {
+      margin-top: 16px;
+      font-size: clamp(22px, 6vw, 36px);
+      line-height: 1.15;
+      font-weight: 950;
+    }
+  </style>
+</head>
+<body>
+  <main id="app" aria-label="感染対策3戦略バトル">
+    <section class="topbar">
+      <h1>感染対策3戦略バトル</h1>
+      <div class="daybox">
+        <div class="label">SIM DAY</div>
+        <div class="day" id="day">000</div>
+      </div>
+    </section>
+
+    <div class="highlight">
+      <b id="impactValue">LIVE</b>
+      <span id="impactText">同じ感染症、3つの国。最初に崩れるのはどれだ。</span>
+    </div>
+
+    <section class="strips" id="strips"></section>
+
+    <section class="sim-area">
+      <canvas id="simCanvas"></canvas>
+      <div class="column-labels">
+        <div class="column-label" style="--c: var(--red)">鎖国: 接触を断つ</div>
+        <div class="column-label" style="--c: var(--yellow)">集団免疫: 経済継続</div>
+        <div class="column-label" style="--c: var(--blue)">ワクチン: S→R</div>
+      </div>
+      <div class="particle-legend" aria-label="パーティクル凡例">
+        <span class="legend-item"><span class="legend-dot" style="--dot:#f5f7fa"></span>S 未感染</span>
+        <span class="legend-item"><span class="legend-dot" style="--dot:#ff2d45"></span>I 感染中</span>
+        <span class="legend-item"><span class="legend-dot" style="--dot:#29ff8a"></span>R 免疫</span>
+      </div>
+      <div class="variant-alert" id="variantAlert">変異株発生<br>感染力+30%</div>
+      <div class="warning-band" id="warnings"></div>
+    </section>
+
+    <section class="chart-wrap">
+      <div class="chart-title">感染者数推移 / 医療崩壊ライン</div>
+      <canvas id="chartCanvas"></canvas>
+    </section>
+
+    <footer class="footer">
+      <span>理論モデル / 1粒=約1万人 / β=0.18固定</span>
+      <span class="event" id="eventText">経済損失=政策コスト+感染影響</span>
+    </footer>
+
+    <section class="rule-overlay">
+      <div class="rule-card">
+        <span class="rule-q">人口スケール</span>
+        <span class="rule-main">1000万人</span>
+        <span class="rule-sub">感染ピーク・収束・経済で判定</span>
+        <span class="rule-event">DAY50: 変異株で感染力+30%</span>
+      </div>
+    </section>
+
+    <section class="winner" id="winner">
+      <div class="winner-card">
+        <div class="winner-kicker">総合スコア WINNER</div>
+        <div class="winner-name" id="winnerName">ワクチン国家</div>
+      <div class="winner-score" id="winnerScore">総合点 000</div>
+        <div class="winner-cta">あなたはどの戦略を選ぶ？</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const N = 1000;
+    const GAMMA = 0.05;
+    const HEALTH_LINE = 170;
+    const MAX_DAYS = 185;
+    const STEP_INTERVAL = 92;
+    const PARTICLES_PER_COUNTRY = 1000;
+
+    const app = document.getElementById("app");
+    const simCanvas = document.getElementById("simCanvas");
+    const chartCanvas = document.getElementById("chartCanvas");
+    const sctx = simCanvas.getContext("2d");
+    const cctx = chartCanvas.getContext("2d");
+    const dayEl = document.getElementById("day");
+    const stripsEl = document.getElementById("strips");
+    const warnEl = document.getElementById("warnings");
+    const variantAlert = document.getElementById("variantAlert");
+    const eventText = document.getElementById("eventText");
+    const winnerEl = document.getElementById("winner");
+    const winnerName = document.getElementById("winnerName");
+    const winnerScore = document.getElementById("winnerScore");
+    const impactValue = document.getElementById("impactValue");
+    const impactText = document.getElementById("impactText");
+
+    const strategies = [
+      {
+        id: "lockdown",
+        name: "鎖国国家",
+        short: "鎖国",
+        color: "#ff2255",
+        s: 988,
+        i: 12,
+        r: 0,
+        dead: 0,
+        econ: 0,
+        motion: .24,
+        betaFactor(day) { return day < 85 ? .34 : .5; },
+        econRate(day) { return day < 85 ? 1.15 : .75; },
+        vaccinate() { return 0; }
+      },
+      {
+        id: "herd",
+        name: "集団免疫国家",
+        short: "免疫",
+        color: "#ffcc00",
+        s: 988,
+        i: 12,
+        r: 0,
+        dead: 0,
+        econ: 0,
+        motion: 1,
+        betaFactor() { return 1; },
+        econRate() { return .18; },
+        vaccinate() { return 0; }
+      },
+      {
+        id: "vaccine",
+        name: "ワクチン国家",
+        short: "ワクチン",
+        color: "#00aaff",
+        s: 988,
+        i: 12,
+        r: 0,
+        dead: 0,
+        econ: 0,
+        motion: .62,
+        betaFactor(day) { return day < 30 ? .82 : .62; },
+        econRate() { return .42; },
+        vaccinate(day) { return day > 14 ? Math.min(this.s, 8 + day * .11) : 0; }
+      }
+    ];
+
+    let day = 0;
+    let baseBeta = 0.18;
+    let lastStep = 0;
+    let finished = false;
+    let variantActive = false;
+    let variantStartedDay = null;
+    let winnerShown = false;
+    let lastHudKey = "";
+    let particles = [];
+
+    const fmt = (n) => Math.round(n).toString().padStart(3, "0");
+
+    function makeParticle(countryIndex, state) {
+      return {
+        countryIndex,
+        state,
+        x: Math.random(),
+        y: Math.random(),
+        vx: (Math.random() - .5) * .008,
+        vy: (Math.random() - .5) * .008,
+        phase: Math.random() * Math.PI * 2
+      };
+    }
+
+    function initParticles() {
+      particles = [];
+      strategies.forEach((st, ci) => {
+        for (let p = 0; p < PARTICLES_PER_COUNTRY; p++) {
+          const infectedShare = st.i / N;
+          const state = p < PARTICLES_PER_COUNTRY * infectedShare ? "I" : "S";
+          particles.push(makeParticle(ci, state));
+        }
+      });
+    }
+
+    function reset() {
+      strategies.forEach(st => {
+        st.s = 988;
+        st.i = 12;
+        st.r = 0;
+        st.dead = 0;
+        st.econ = 0;
+        st.peak = 12;
+        st.settledDay = null;
+        st.history = [12];
+        st.score = 0;
+        st.rank = 0;
+      });
+      day = 0;
+      lastStep = 0;
+      finished = false;
+      variantActive = false;
+      variantStartedDay = null;
+      winnerShown = false;
+      lastHudKey = "";
+      winnerEl.classList.remove("show");
+      initParticles();
+    }
+
+    function effectiveBeta(st) {
+      const variantBoost = variantActive ? 1.3 : 1;
+      return baseBeta * st.betaFactor(day) * variantBoost;
+    }
+
+    function stepModel() {
+      if (finished) return;
+      day += 1;
+
+      if (day === 50) {
+        variantActive = true;
+        variantStartedDay = day;
+        eventText.textContent = "変異株出現: 感染力+30%";
+      }
+
+      strategies.forEach(st => {
+        const vaccinated = Math.min(st.s, st.vaccinate(day));
+        st.s -= vaccinated;
+        st.r += vaccinated;
+
+        const beta = effectiveBeta(st);
+        const newInfections = Math.min(st.s, beta * st.s * st.i / N);
+        const recoveries = Math.min(st.i, GAMMA * st.i);
+        const fatalities = Math.max(0, recoveries * (st.i > HEALTH_LINE ? .018 : .006));
+
+        st.s -= newInfections;
+        st.i += newInfections - recoveries;
+        st.r += recoveries - fatalities;
+        st.dead += fatalities;
+        st.econ += st.econRate(day) + (st.i / N) * 1.45;
+        st.peak = Math.max(st.peak, st.i);
+        if (!st.settledDay && day > 20 && st.i < 8) st.settledDay = day;
+        st.history.push(st.i);
+      });
+
+      syncParticleStates();
+      computeRanks();
+
+      const allSettled = strategies.every(st => st.settledDay || day >= MAX_DAYS);
+      if (day >= MAX_DAYS || allSettled) {
+        finished = true;
+        setTimeout(showWinner, 650);
+      }
+    }
+
+    function syncParticleStates() {
+      strategies.forEach((st, ci) => {
+        const group = particles.filter(p => p.countryIndex === ci);
+        const infectedTarget = Math.round(PARTICLES_PER_COUNTRY * st.i / N);
+        const recoveredTarget = Math.round(PARTICLES_PER_COUNTRY * st.r / N);
+        group.forEach((p, idx) => {
+          if (idx < infectedTarget) p.state = "I";
+          else if (idx < infectedTarget + recoveredTarget) p.state = "R";
+          else p.state = "S";
+        });
+      });
+    }
+
+    function computeRanks() {
+      const maxPeak = Math.max(...strategies.map(s => s.peak), 1);
+      const maxEcon = Math.max(...strategies.map(s => s.econ), 1);
+      strategies.forEach(st => {
+        const peakPenalty = st.peak / maxPeak * 48;
+        const econPenalty = st.econ / maxEcon * 32;
+        const timePenalty = ((st.settledDay || day) / MAX_DAYS) * 20;
+        st.score = Math.max(0, 100 - peakPenalty - econPenalty - timePenalty);
+      });
+      [...strategies]
+        .sort((a, b) => b.score - a.score)
+        .forEach((st, idx) => st.rank = idx + 1);
+    }
+
+    function showWinner() {
+      if (winnerShown) return;
+      winnerShown = true;
+      const best = [...strategies].sort((a, b) => b.score - a.score)[0];
+      winnerEl.style.setProperty("--winner-color", best.color);
+      winnerName.textContent = best.name;
+      winnerScore.textContent = `総合点 ${best.score.toFixed(1)} / 最大感染 ${Math.round(best.peak)} / 経済損失 ${Math.round(best.econ)}`;
+      winnerEl.classList.add("show");
+    }
+
+    function drawSim(ts) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = simCanvas.clientWidth;
+      const h = simCanvas.clientHeight;
+      if (simCanvas.width !== Math.floor(w * dpr) || simCanvas.height !== Math.floor(h * dpr)) {
+        simCanvas.width = Math.floor(w * dpr);
+        simCanvas.height = Math.floor(h * dpr);
+      }
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sctx.clearRect(0, 0, w, h);
+      sctx.fillStyle = "rgba(0,0,0,.48)";
+      sctx.fillRect(0, 0, w, h);
+
+      const colW = w / 3;
+      if (variantActive) {
+        const flash = .12 + Math.sin(ts * .018) * .06;
+        sctx.fillStyle = `rgba(255, 204, 0, ${flash})`;
+        sctx.fillRect(0, 0, w, h);
+        const scanY = ((ts * .08) % h);
+        sctx.fillStyle = "rgba(255, 204, 0, .55)";
+        sctx.shadowColor = "#ffcc00";
+        sctx.shadowBlur = 12;
+        sctx.fillRect(0, scanY, w, 2);
+        sctx.shadowBlur = 0;
+      }
+
+      strategies.forEach((st, i) => {
+        const x0 = i * colW;
+        sctx.strokeStyle = "rgba(255,255,255,.12)";
+        sctx.setLineDash([6, 7]);
+        sctx.beginPath();
+        sctx.moveTo(x0, 0);
+        sctx.lineTo(x0, h);
+        sctx.stroke();
+        sctx.setLineDash([]);
+
+        const hospitalY = h - (HEALTH_LINE / 280) * h;
+        sctx.strokeStyle = st.i > HEALTH_LINE ? "rgba(255,204,0,.92)" : "rgba(255,255,255,.24)";
+        sctx.setLineDash([3, 5]);
+        sctx.beginPath();
+        sctx.moveTo(x0 + 8, hospitalY);
+        sctx.lineTo(x0 + colW - 8, hospitalY);
+        sctx.stroke();
+        sctx.setLineDash([]);
+      });
+
+      for (const p of particles) {
+        const st = strategies[p.countryIndex];
+        const speed = st.motion * (p.state === "I" ? 1.2 : .85);
+        p.phase += .035;
+        p.x += p.vx * speed + Math.cos(p.phase) * .00045 * speed;
+        p.y += p.vy * speed + Math.sin(p.phase * .8) * .00045 * speed;
+        if (p.x < .03 || p.x > .97) p.vx *= -1;
+        if (p.y < .08 || p.y > .96) p.vy *= -1;
+        p.x = Math.max(.03, Math.min(.97, p.x));
+        p.y = Math.max(.08, Math.min(.96, p.y));
+
+        const colW = w / 3;
+        const px = p.countryIndex * colW + p.x * colW;
+        const py = p.y * h;
+        let color = "#f5f7fa";
+        let radius = 1.65;
+        if (p.state === "I") {
+          color = variantActive ? "#ff4b00" : "#ff2d45";
+          radius = (variantActive ? 2.55 : 2.2) + Math.sin(ts * .012 + p.phase) * .5;
+        }
+        if (p.state === "R") { color = "#29ff8a"; radius = 1.85; }
+
+        sctx.fillStyle = color;
+        sctx.shadowColor = color;
+        sctx.shadowBlur = p.state === "I" ? 9 : 3;
+        sctx.beginPath();
+        sctx.arc(px, py, radius, 0, Math.PI * 2);
+        sctx.fill();
+      }
+      sctx.shadowBlur = 0;
+
+      strategies.forEach((st, i) => {
+        const colW = w / 3;
+        const pressure = Math.min(1, st.i / HEALTH_LINE);
+        sctx.fillStyle = `rgba(255, 34, 85, ${pressure * .13})`;
+        sctx.fillRect(i * colW + 1, 0, colW - 2, h);
+      });
+    }
+
+    function drawChart() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = chartCanvas.clientWidth;
+      const h = chartCanvas.clientHeight;
+      if (chartCanvas.width !== Math.floor(w * dpr) || chartCanvas.height !== Math.floor(h * dpr)) {
+        chartCanvas.width = Math.floor(w * dpr);
+        chartCanvas.height = Math.floor(h * dpr);
+      }
+      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cctx.clearRect(0, 0, w, h);
+      cctx.fillStyle = "rgba(0,0,0,.55)";
+      cctx.fillRect(0, 0, w, h);
+
+      const pad = { left: 34, right: 12, top: 28, bottom: 18 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+      const maxY = Math.max(260, ...strategies.flatMap(s => s.history));
+
+      cctx.strokeStyle = "rgba(255,255,255,.08)";
+      cctx.lineWidth = 1;
+      cctx.setLineDash([3, 4]);
+      for (let g = 0; g <= 4; g++) {
+        const y = pad.top + plotH * g / 4;
+        cctx.beginPath();
+        cctx.moveTo(pad.left, y);
+        cctx.lineTo(w - pad.right, y);
+        cctx.stroke();
+      }
+
+      const hy = pad.top + plotH * (1 - HEALTH_LINE / maxY);
+      cctx.strokeStyle = "rgba(255,204,0,.8)";
+      cctx.beginPath();
+      cctx.moveTo(pad.left, hy);
+      cctx.lineTo(w - pad.right, hy);
+      cctx.stroke();
+      cctx.setLineDash([]);
+
+      if (day >= 50) {
+        const vx = pad.left + (50 / MAX_DAYS) * plotW;
+        cctx.strokeStyle = "rgba(255,204,0,.95)";
+        cctx.lineWidth = 2;
+        cctx.setLineDash([5, 5]);
+        cctx.beginPath();
+        cctx.moveTo(vx, pad.top);
+        cctx.lineTo(vx, h - pad.bottom);
+        cctx.stroke();
+        cctx.setLineDash([]);
+        cctx.fillStyle = "rgba(255,204,0,.95)";
+        cctx.font = "bold 11px system-ui, sans-serif";
+        cctx.fillText("DAY50 変異株", Math.min(vx + 5, w - 84), pad.top + 12);
+      }
+
+      strategies.forEach(st => {
+        cctx.strokeStyle = st.color;
+        cctx.lineWidth = 2.6;
+        cctx.shadowColor = st.color;
+        cctx.shadowBlur = 8;
+        cctx.beginPath();
+        st.history.forEach((v, idx) => {
+          const x = pad.left + (idx / MAX_DAYS) * plotW;
+          const y = pad.top + plotH * (1 - v / maxY);
+          if (idx === 0) cctx.moveTo(x, y);
+          else cctx.lineTo(x, y);
+        });
+        cctx.stroke();
+      });
+      cctx.shadowBlur = 0;
+
+      cctx.font = "11px system-ui, sans-serif";
+      cctx.fillStyle = "rgba(255,255,255,.65)";
+      cctx.fillText(String(Math.round(maxY)), 4, pad.top + 4);
+      cctx.fillText("0", 18, h - pad.bottom + 3);
+      cctx.fillStyle = "rgba(255,204,0,.9)";
+      cctx.fillText("医療", 4, hy + 4);
+
+      strategies.forEach((st, idx) => {
+        const x = w - 106 + idx * 34;
+        const y = h - 10;
+        cctx.fillStyle = st.color;
+        cctx.fillRect(x, y - 7, 15, 3);
+        cctx.fillStyle = "#dfeaf0";
+        cctx.fillText(st.short, x + 18, y - 2);
+      });
+    }
+
+    function renderHud() {
+      const key = `${day}-${finished}-${strategies.map(st => `${Math.round(st.i)}:${Math.round(st.r)}:${Math.round(st.econ)}:${st.rank}`).join("|")}`;
+      if (key === lastHudKey) return;
+      lastHudKey = key;
+      dayEl.textContent = fmt(day);
+      stripsEl.innerHTML = strategies.map(st => `
+        <article class="strip" style="--c:${st.color}">
+          <div class="strip-name">${st.name}</div>
+          <div class="strip-stat">感染中 <strong>${Math.round(st.i)}</strong></div>
+          <div class="strip-stat">免疫 <strong>${Math.round(st.r)}</strong></div>
+          <div class="strip-stat">経済損失 <strong>${Math.round(st.econ)}</strong></div>
+          <div class="strip-rank">${st.rank ? `${st.rank}位` : "-"}</div>
+        </article>
+      `).join("");
+      warnEl.innerHTML = strategies.map(st => `
+        <div class="warn ${st.i > HEALTH_LINE ? "on" : ""}">医療崩壊ライン超過</div>
+      `).join("");
+      variantAlert.classList.toggle("on", Boolean(variantStartedDay && day - variantStartedDay < 18));
+
+      const worst = [...strategies].sort((a, b) => b.i - a.i)[0];
+      const best = [...strategies].sort((a, b) => b.score - a.score)[0];
+      if (day < 20) {
+        impactValue.textContent = "LIVE";
+        impactText.textContent = "同じ感染症、3つの国。最初に崩れるのはどれだ。";
+      } else if (!finished) {
+        impactValue.textContent = Math.round(worst.i);
+        impactText.textContent = `${worst.name}の感染者が最大。現在トップは${best.name}。`;
+      } else {
+        impactValue.textContent = `#1`;
+        impactText.textContent = `総合判定は${best.name}。ピーク・収束・経済を合算。`;
+      }
+    }
+
+    function loop(ts) {
+      if (!lastStep) lastStep = ts;
+      if (ts - lastStep >= STEP_INTERVAL && ts > 4100) {
+        stepModel();
+        lastStep = ts;
+      }
+      renderHud();
+      drawSim(ts);
+      drawChart();
+      requestAnimationFrame(loop);
+    }
+
+    reset();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
